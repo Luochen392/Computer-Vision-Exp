@@ -87,6 +87,61 @@ train_loader = torch.utils.data.DataLoader(Subset(train_full, train_idx), batch_
 test_loader = torch.utils.data.DataLoader(Subset(test_full, test_idx), batch_size=batch_size, shuffle=False)
 ```
 
+### 4. 封装训练与测试函数
+
+- #### i. 初始化
+  - 函数接收三个参数：model（待训练模型）、optimizer（优化器）、epochs（训练轮数，默认10轮）。
+  - 创建 losses 和 accs 两个空列表，用于存放每轮测试集上的平均损失和准确率，方便后续画图。
+
+- #### ii. 训练阶段 (Training)
+  - ```model.train()```：将模型切换到训练模式。
+  - ```out = model(x).logits```：Inception-v3 在训练模式下会启用辅助分类器，输出的是一个包含多个元素的元组，所以必须用 .logits 提取最终的预测得分。
+  > 执行：梯度清零 → 前向传播 → 计算交叉熵损失 → 反向传播 → 更新权重。
+
+- #### iii. 测试阶段 (Evaluation)
+  - ```model.eval()``` 和 ```with torch.no_grad()```：将模型切换到评估模式并关闭梯度计算（节省内存、加快速度）。
+  >  遍历测试集进行推理。累加每个批次的 Loss（乘以 x.size(0) 算出总损失），并统计预测正确的样本数量。
+
+- #### iv. 指标计算与返回
+  - ```acc = correct / len(test_loader.dataset)```：修复了原参考代码的致命错误，用正确数除以整个测试集的样本总数。
+  - ```avg_loss = total_loss / len(test_loader.dataset)```：同样除以总样本数，算出真实的平均损失。
+  > 将数据存入列表，打印日志，并最终 return losses, accs，供外部画图使用。
+
+
+```python
+def train_and_evaluate(model, optimizer, epochs=10):
+    losses, accs = [], []
+    for epoch in range(epochs):
+        # --- 训练阶段 ---
+        model.train()
+        for x, y in train_loader:
+            x, y = x.to(device), y.to(device)
+            optimizer.zero_grad()
+            # Inception-v3 在训练模式下有辅助分类器，必须取 .logits
+            out = model(x).logits 
+            loss = F.cross_entropy(out, y)
+            loss.backward()
+            optimizer.step()
+
+        # --- 测试阶段 ---
+        model.eval()
+        correct, total_loss = 0, 0.0
+        with torch.no_grad():
+            for x, y in test_loader:
+                x, y = x.to(device), y.to(device)
+                out = model(x) # 评估模式下直接输出 Tensor
+                total_loss += F.cross_entropy(out, y).item() * x.size(0)
+                correct += (out.argmax(1) == y).sum().item()
+
+        acc = correct / len(test_loader.dataset)    
+        avg_loss = total_loss / len(test_loader.dataset)
+        losses.append(avg_loss)
+        accs.append(acc)
+        print(f'epoch {epoch}: loss={avg_loss:.4f}, acc={acc:.4f}')
+        
+    return losses, accs
+```
+
 ## 三、实验结果与分析
 
 
