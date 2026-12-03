@@ -1,4 +1,4 @@
-<img width="2000" height="1125" alt="image" src="https://github.com/user-attachments/assets/6f21bab2-f0cf-4ddb-94ea-8669abcfc0ff" /># 实验六：Inception 网络
+# 实验六：Inception 网络
 
 202410315051-人工智能242-周落尘
 
