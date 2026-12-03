@@ -1,4 +1,4 @@
-# 实验六：Inception 网络
+<img width="2000" height="1125" alt="image" src="https://github.com/user-attachments/assets/6f21bab2-f0cf-4ddb-94ea-8669abcfc0ff" /># 实验六：Inception 网络
 
 202410315051-人工智能242-周落尘
 
@@ -96,16 +96,16 @@ test_loader = torch.utils.data.DataLoader(Subset(test_full, test_idx), batch_siz
 - #### ii. 训练阶段 (Training)
   - ```model.train()```：将模型切换到训练模式。
   - ```out = model(x).logits```：Inception-v3 在训练模式下会启用辅助分类器，输出的是一个包含多个元素的元组，所以必须用 .logits 提取最终的预测得分。
-  > 执行：梯度清零 → 前向传播 → 计算交叉熵损失 → 反向传播 → 更新权重。
+    > 执行：梯度清零 → 前向传播 → 计算交叉熵损失 → 反向传播 → 更新权重。
 
 - #### iii. 测试阶段 (Evaluation)
   - ```model.eval()``` 和 ```with torch.no_grad()```：将模型切换到评估模式并关闭梯度计算（节省内存、加快速度）。
-  >  遍历测试集进行推理。累加每个批次的 Loss（乘以 x.size(0) 算出总损失），并统计预测正确的样本数量。
+    >  遍历测试集进行推理。累加每个批次的 Loss（乘以 x.size(0) 算出总损失），并统计预测正确的样本数量。
 
 - #### iv. 指标计算与返回
   - ```acc = correct / len(test_loader.dataset)```：修复了原参考代码的致命错误，用正确数除以整个测试集的样本总数。
   - ```avg_loss = total_loss / len(test_loader.dataset)```：同样除以总样本数，算出真实的平均损失。
-  > 将数据存入列表，打印日志，并最终 return losses, accs，供外部画图使用。
+    > 将数据存入列表，打印日志，并最终 return losses, accs，供外部画图使用。
 
 
 ```python
@@ -141,6 +141,71 @@ def train_and_evaluate(model, optimizer, epochs=10):
         
     return losses, accs
 ```
+
+训练对比模型：
+
+- 无预训练权重 (从零开始训练，学习率 1e-3)
+  - 构建模型：使用 `models.inception_v3(weights=None)` 从零开始构建 Inception-v3，不加载任何先验知识。
+  - 修改分类层：将原本输出 1000 类的全连接层 `fc`，替换为输出 10 类（对应 Fashion-MNIST）。
+  - 设置学习率：因为是从零开始，参数需要大幅更新，所以设置较大的学习率 `lr=1e-3`。
+  - 执行训练：调用封装好的 `train_and_evaluate` 函数进行训练，并将结果保存到 `losses_scratch` 和 `accs_scratch` 中。
+
+```python
+print("\n--- 开始训练：无预训练权重模型 ---")
+model_scratch = models.inception_v3(weights=None) # 不加载预训练权重
+model_scratch.fc = nn.Linear(model_scratch.fc.in_features, 10)
+model_scratch = model_scratch.to(device)
+optimizer_scratch = optim.Adam(model_scratch.parameters(), lr=1e-3)
+losses_scratch, accs_scratch = train_and_evaluate(model_scratch, optimizer_scratch)
+```
+
+输出：
+
+```
+--- 开始训练：无预训练权重模型 ---
+epoch 0: loss=1.9492, acc=0.4000
+epoch 1: loss=1.4885, acc=0.5400
+epoch 2: loss=1.2503, acc=0.6100
+epoch 3: loss=1.2907, acc=0.6300
+epoch 4: loss=0.9342, acc=0.6600
+epoch 5: loss=1.2222, acc=0.5900
+epoch 6: loss=1.3873, acc=0.6000
+epoch 7: loss=1.1392, acc=0.6700
+epoch 8: loss=0.9680, acc=0.6500
+epoch 9: loss=1.1389, acc=0.6500
+```
+
+- 有预训练权重 (迁移学习，学习率 1e-4)
+  - 构建模型：使用 `models.inception_v3(weights=models.Inception_V3_Weights.DEFAULT` 直接加载官方在 ImageNet 上训练好的成熟权重。
+  - 修改分类层：同样将 `fc` 层替换为 10 分类。
+  - 设置学习率：因为是微调预训练模型，只需微调参数，所以设置更小的学习率 `lr=1e-4`（防止破坏原本学好的优秀特征）。
+  - 执行训练：同样调用函数训练，并将结果保存到 `losses_pt` 和 `accs_pt` 中。
+
+```python
+print("\n--- 开始训练：有预训练权重模型 ---")
+model_pt = models.inception_v3(weights=models.Inception_V3_Weights.DEFAULT) # 加载预训练权重
+model_pt.fc = nn.Linear(model_pt.fc.in_features, 10)
+model_pt = model_pt.to(device)
+optimizer_pt = optim.Adam(model_pt.parameters(), lr=1e-4)
+losses_pt, accs_pt = train_and_evaluate(model_pt, optimizer_pt)
+```
+
+输出：
+
+```
+--- 开始训练：有预训练权重模型 ---
+epoch 0: loss=1.1556, acc=0.7300
+epoch 1: loss=0.7541, acc=0.7500
+epoch 2: loss=0.6259, acc=0.7900
+epoch 3: loss=0.5655, acc=0.7900
+epoch 4: loss=0.5635, acc=0.8300
+epoch 5: loss=0.6218, acc=0.7700
+epoch 6: loss=0.6803, acc=0.7900
+epoch 7: loss=0.6617, acc=0.7600
+epoch 8: loss=0.7576, acc=0.7900
+epoch 9: loss=0.6711, acc=0.7900
+```
+
 
 ## 三、实验结果与分析
 
