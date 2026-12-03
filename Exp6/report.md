@@ -6,6 +6,7 @@
 
 
 ## 二、实验内容
+
 ### 1. 导入必要库及环境配置
 
 - `torch`：PyTorch核心库，提供张量运算与GPU加速。
@@ -206,6 +207,78 @@ epoch 8: loss=0.7576, acc=0.7900
 epoch 9: loss=0.6711, acc=0.7900
 ```
 
+### 5. 可视化训练结果
+
+模型微调过程的数据可视化，展示模型的学习效果：
+- （Test Loss 曲线）：绘制了有预训练权重的模型在测试集上的 Loss（蓝线）随 Epoch 的变化。可以直观观察微调过程中，误差随着训练轮数增加的下降趋势。
+- （Test Accuracy 曲线）：绘制了预训练模型在测试集上的准确率（蓝线）随 Epoch 的变化，展示模型在小样本微调下分类能力的提升过程。
+
+核心作用：通过曲线的走势，直观判断模型是否快速收敛。由于本实验仅使用了 1% 的极小样本，曲线难免存在一定波动，但整体 Loss 呈下降趋势、Accuracy 呈上升趋势，证明了预训练权重在小样本任务中具有极高的学习效率和稳定性。
+
+```python
+plt.figure(figsize=(14, 5))
+plt.subplot(1, 2, 1)
+plt.plot(range(len(losses_pt)), losses_pt, marker='o', color='#1f77b4', label='Test Loss')
+plt.title('Test Loss Curve (Pretrained Model)')
+plt.xlabel('Epoch')
+plt.ylabel('Loss')
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(range(len(accs_pt)), accs_pt, marker='o', color='#1f77b4', label='Test Accuracy')
+plt.title('Test Accuracy Curve (Pretrained Model)')
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+```
+
+输出：
+
+<div align="center">
+  <img width="1400" height="500" alt="test" src="https://github.com/user-attachments/assets/a87ff359-d5eb-478c-b86a-15ed79464e74" />
+</div>
+
+### 6. 迁移学习对比曲线
+迁移学习性能对比可视化，直观展示模型微调的优势：
+- （左图 - Loss 对比曲线）：将“有预训练权重模型”（红线）与“无预训练权重模型”（绿线）的测试集 Loss 放在一起对比。可以看出，红线整体显著低于绿线，证明预训练模型在初始阶段就具备更低的误差，且收敛更为稳定。
+- （右图 - Accuracy 对比曲线）：对比两者的测试集准确率。红线（有预训练）稳定在较高水平，而绿线（无预训练）虽然也在上升，但整体精度存在明显差距。
+
+核心作用：通过对比曲线，强有力地证明了迁移学习在小样本任务中的巨大价值。在仅有少量数据（本实验为 1%）的情况下，预训练模型凭借以往学习到的先验知识，不仅起步快、准确率高，而且避免了从零训练时容易出现的剧烈波动，展现了极强的泛化能力。
+```python
+plt.figure(figsize=(14, 5))
+
+# 左侧对比图：Loss
+plt.subplot(1, 2, 1)
+plt.plot(range(len(losses_pt)), losses_pt, marker='o', color='red', label='With Pretrained Weights')
+plt.plot(range(len(losses_scratch)), losses_scratch, marker='s', color='green', label='Without Pretrained Weights')
+plt.title('Test Loss Curve Comparison')
+plt.xlabel('Epoch')
+plt.ylabel('Loss')
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.legend()
+
+# 右侧对比图：Accuracy
+plt.subplot(1, 2, 2)
+plt.plot(range(len(accs_pt)), accs_pt, marker='o', color='red', label='With Pretrained Weights')
+plt.plot(range(len(accs_scratch)), accs_scratch, marker='s', color='green', label='Without Pretrained Weights')
+plt.title('Test Accuracy Curve Comparison')
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+输出：
+<div align="center">
+  <img width="1400" height="500" alt="curve" src="https://github.com/user-attachments/assets/e765e4fc-689f-41bf-998e-10a55377ebbb" />
+</div>
 
 ## 三、实验结果与分析
 
