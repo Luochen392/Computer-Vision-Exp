@@ -167,6 +167,21 @@ def build_loaders(n_subset=5, seed=SEED, batch_size=BATCH_SIZE):
 
 ### 4. 导入官方模型
 
+#### 通过对模型网络结构的输出观察可以看到，ResNet 保持了原始的特征提取层：
+
+- 输入：3×224×224
+- 第一层的特征提取层是（`Conv2d` + `BatchNorm2d` + `ReLU` + `MaxPool2d`）
+    - `Conv2d`，卷积层：64 个卷积核，卷积后 3*224*224 -> 64*112*112
+    - `BatchNorm2d`，归一层：将 64*112*112 进行归一化
+    - `ReLU`，激活层：用 ReLU 激活函数激活
+    - `MaxPool2d`，最大池化层：池化后 64*112*112 -> 64*56*56
+- 然后有 8 个 `BasicBlock` 模块，这就是残差模块
+- 每个残差模块有两层的卷积 + 归一 + 激活
+- 然后每两个残差块后通道数会翻倍（64 -> 128 -> 256 -> 512），但同时特征图尺寸会减半（56*56 -> 28*28 -> 14*14 -> 7*7）
+- 最后经过自适应平均池化 `AdaptiveAvgPool2d`，送入替换后的 Linear 全连接层，输出 10 类分类结果（总参数量约 1118 万）。
+
+
+
 ```python
 
 def build_model(use_pretrained=True):
