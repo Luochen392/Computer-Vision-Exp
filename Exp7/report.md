@@ -106,6 +106,8 @@ Device: cuda
 
 ### 3. 加载数据
 
+由于当前 ResNet-18 模型先使用预训练权重进行训练，而 ResNet-18 模型在官方数据集上预训练，其标准输入为 224×224 像素的三通道图像，因此为了匹配网络输入结构并充分利用预训练权重，通过 transforms.Compose 对原始 28×28 单通道的 FashionMNIST 图像进行预处理，将其转换为 224×224 的三通道数据格式，并加入 ImageNet 标准化。同时通过 build_loaders 函数固定随机种子抽取部分数据子集，并优化 DataLoader 的加载性能。
+
 ```python
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
@@ -189,7 +191,101 @@ summary(model, input_size=(3, 224, 224), device=str(DEVICE))
 
 ```
 
+输出：
+
+```
+
+----------------------------------------------------------------
+        Layer (type)               Output Shape         Param #
+================================================================
+            Conv2d-1         [-1, 64, 112, 112]           9,408
+       BatchNorm2d-2         [-1, 64, 112, 112]             128
+              ReLU-3         [-1, 64, 112, 112]               0
+         MaxPool2d-4           [-1, 64, 56, 56]               0
+            Conv2d-5           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-6           [-1, 64, 56, 56]             128
+              ReLU-7           [-1, 64, 56, 56]               0
+            Conv2d-8           [-1, 64, 56, 56]          36,864
+       BatchNorm2d-9           [-1, 64, 56, 56]             128
+             ReLU-10           [-1, 64, 56, 56]               0
+       BasicBlock-11           [-1, 64, 56, 56]               0
+           Conv2d-12           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-13           [-1, 64, 56, 56]             128
+             ReLU-14           [-1, 64, 56, 56]               0
+           Conv2d-15           [-1, 64, 56, 56]          36,864
+      BatchNorm2d-16           [-1, 64, 56, 56]             128
+             ReLU-17           [-1, 64, 56, 56]               0
+       BasicBlock-18           [-1, 64, 56, 56]               0
+           Conv2d-19          [-1, 128, 28, 28]          73,728
+      BatchNorm2d-20          [-1, 128, 28, 28]             256
+             ReLU-21          [-1, 128, 28, 28]               0
+           Conv2d-22          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-23          [-1, 128, 28, 28]             256
+           Conv2d-24          [-1, 128, 28, 28]           8,192
+      BatchNorm2d-25          [-1, 128, 28, 28]             256
+             ReLU-26          [-1, 128, 28, 28]               0
+       BasicBlock-27          [-1, 128, 28, 28]               0
+           Conv2d-28          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-29          [-1, 128, 28, 28]             256
+             ReLU-30          [-1, 128, 28, 28]               0
+           Conv2d-31          [-1, 128, 28, 28]         147,456
+      BatchNorm2d-32          [-1, 128, 28, 28]             256
+             ReLU-33          [-1, 128, 28, 28]               0
+       BasicBlock-34          [-1, 128, 28, 28]               0
+           Conv2d-35          [-1, 256, 14, 14]         294,912
+      BatchNorm2d-36          [-1, 256, 14, 14]             512
+             ReLU-37          [-1, 256, 14, 14]               0
+           Conv2d-38          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-39          [-1, 256, 14, 14]             512
+           Conv2d-40          [-1, 256, 14, 14]          32,768
+      BatchNorm2d-41          [-1, 256, 14, 14]             512
+             ReLU-42          [-1, 256, 14, 14]               0
+       BasicBlock-43          [-1, 256, 14, 14]               0
+           Conv2d-44          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-45          [-1, 256, 14, 14]             512
+             ReLU-46          [-1, 256, 14, 14]               0
+           Conv2d-47          [-1, 256, 14, 14]         589,824
+      BatchNorm2d-48          [-1, 256, 14, 14]             512
+             ReLU-49          [-1, 256, 14, 14]               0
+       BasicBlock-50          [-1, 256, 14, 14]               0
+           Conv2d-51            [-1, 512, 7, 7]       1,179,648
+      BatchNorm2d-52            [-1, 512, 7, 7]           1,024
+             ReLU-53            [-1, 512, 7, 7]               0
+           Conv2d-54            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-55            [-1, 512, 7, 7]           1,024
+           Conv2d-56            [-1, 512, 7, 7]         131,072
+      BatchNorm2d-57            [-1, 512, 7, 7]           1,024
+             ReLU-58            [-1, 512, 7, 7]               0
+       BasicBlock-59            [-1, 512, 7, 7]               0
+           Conv2d-60            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-61            [-1, 512, 7, 7]           1,024
+             ReLU-62            [-1, 512, 7, 7]               0
+           Conv2d-63            [-1, 512, 7, 7]       2,359,296
+      BatchNorm2d-64            [-1, 512, 7, 7]           1,024
+             ReLU-65            [-1, 512, 7, 7]               0
+       BasicBlock-66            [-1, 512, 7, 7]               0
+AdaptiveAvgPool2d-67            [-1, 512, 1, 1]               0
+           Linear-68                   [-1, 10]           5,130
+================================================================
+Total params: 11,181,642
+Trainable params: 11,181,642
+Non-trainable params: 0
+----------------------------------------------------------------
+Input size (MB): 0.57
+Forward/backward pass size (MB): 62.79
+Params size (MB): 42.65
+Estimated Total Size (MB): 106.01
+
+```
+
 ### 5. 训练及测试
+
+- `evaluate(model, loader)`：模型评估函数。
+    - `model.eval() + with torch.no_grad()`：切换评估模式并关闭梯度计算，仅做前向推理。
+    - `total_loss += loss.item() * x.size(0)`：按 batch 样本数加权累加损失，最终除以总样本数得到真实平均损失。
+    - `统计预测正确数 correct、总样本数 total`，并收集所有预测标签与真实标签，用于后续画混淆矩阵。
+    - 返回 `avg_loss`, `acc`, `all_labels`, `all_preds`。
+> `criterion = nn.CrossEntropyLoss()`：定义交叉熵损失函数，用于 10 分类任务。
 
 ```python
 
@@ -222,6 +318,25 @@ def evaluate(model, loader):
     acc = correct / total
     return avg_loss, acc, np.array(all_labels), np.array(all_preds)
 
+```
+
+- `train_and_eval(...)`：训练与测试主循环。
+
+    - `history`：字典记录每轮的 `train_loss`、`test_loss`、`test_acc`。
+
+    - 训练阶段：`model.train()`；`optimizer.zero_grad(set_to_none=True)` 清空梯度；前向计算、反向传播；`clip_grad_norm_(..., max_norm=5.0)` 梯度裁剪防止梯度爆炸；`optimizer.step()` 更新参数，并统计加权训练损失。
+
+    - 评估与调度：每轮调用 `evaluate` 计算测试损失和准确率，写入 `history`；若存在 `scheduler` 则执行 `scheduler.step()`。
+
+    - 最佳模型保存：若当前测试准确率超过 `best_acc`，深拷贝 `model.state_dict()` 到 CPU 保存为 `best_state`。
+
+    - 日志与收尾：打印每轮 `Train Loss / Test Loss / Acc`；训练结束后加载最佳权重重新评估，打印 Best Test Acc，返回 `history`, `labels`, `preds`。
+
+- `build_loaders(...)`：按主实验配置构建训练/测试 `DataLoader`。
+
+- `train_and_eval(...)`：执行主实验，得到训练历史 `history` 以及最终模型的预测标签 `all_preds` 和真实标签 `all_labels`。
+
+```python
 
 def train_and_eval(model, optimizer, scheduler,
                    train_loader, test_loader, epochs=EPOCHS):
