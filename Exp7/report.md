@@ -336,19 +336,12 @@ def evaluate(model, loader):
 ```
 
 - `train_and_eval(...)`：训练与测试主循环。
-
     - `history`：字典记录每轮的 `train_loss`、`test_loss`、`test_acc`。
-
     - 训练阶段：`model.train()`；`optimizer.zero_grad(set_to_none=True)` 清空梯度；前向计算、反向传播；`clip_grad_norm_(..., max_norm=5.0)` 梯度裁剪防止梯度爆炸；`optimizer.step()` 更新参数，并统计加权训练损失。
-
     - 评估与调度：每轮调用 `evaluate` 计算测试损失和准确率，写入 `history`；若存在 `scheduler` 则执行 `scheduler.step()`。
-
     - 最佳模型保存：若当前测试准确率超过 `best_acc`，深拷贝 `model.state_dict()` 到 CPU 保存为 `best_state`。
-
     - 日志与收尾：打印每轮 `Train Loss / Test Loss / Acc`；训练结束后加载最佳权重重新评估，打印 Best Test Acc，返回 `history`, `labels`, `preds`。
-
 - `build_loaders(...)`：按主实验配置构建训练/测试 `DataLoader`。
-
 - `train_and_eval(...)`：执行主实验，得到训练历史 `history` 以及最终模型的预测标签 `all_preds` 和真实标签 `all_labels`。
 
 ```python
