@@ -10,6 +10,24 @@
 
 ### 1. 导入必要库
 
+- `os`：标准系统接口库，用于路径拼接、创建输出目录及环境变量管理。
+- `random`：Python内置随机数库，用于固定原生随机种子。
+- `Path`：面向对象路径管理工具，用于规范化保存结果的文件路径。
+- `numpy as np`：科学计算库，辅助数组处理与生成随机采样索引。
+- `torch`：PyTorch核心库，提供张量运算与GPU加速。
+- `torch.nn as nn`：神经网络模块，提供全连接层等网络基础组件。
+- `torch.optim as optim`：优化器模块，提供Adam、AdamW等算法更新参数。
+- `torch.nn.functional as F`：函数式接口，提供激活与交叉熵损失计算。
+- `Data Loader, Subset`：数据加载与子集工具，用于批量迭代并随机截取部分样本加速训练。
+- `PIL.Image`：图像处理库核心类，提前导入以预加载DLL，避免Windows下torchvision出现DLL加载错误。
+- `datasets`, `transforms`, `models`：视觉工具包，用于加载数据集、图像预处理并导入官方预训练模型。
+- `matplotlib.pyplot as plt`：绘图库，用于可视化损失与准确率训练曲线。
+- `torchsummary.summary`：模型结构打印工具，直观展示网络层参数与特征图维度。
+- `sklearn.metrics.confusion_matrix`：评估工具，用于计算分类任务的混淆矩阵。
+- `seaborn as sns`：高级可视化库，用于以热力图形式展示混淆矩阵。
+- `set_seed(seed=42)`：随机种子固定函数，统一固定random、numpy、torch（CPU/GPU）的随机数种子，保证实验可复现。
+- `torch.backends.cudnn.deterministic / benchmark`：CuDNN确定性配置，开启确定性模式并关闭自动寻优，确保每次运行结果一致。
+
 ```python
 
 import os
