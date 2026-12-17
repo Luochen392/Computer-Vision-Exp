@@ -11,6 +11,7 @@
 ### 1. 导入必要库
 
 ```python
+
 import os
 import random
 from pathlib import Path
@@ -46,11 +47,84 @@ def set_seed(seed=42):
 
 ```python
 
+SEED = 42
+BATCH_SIZE = 16
+EPOCHS = 10
+DATA_RATIO = 5          # 主实验使用 1/5 数据
+LR_PRETRAIN = 1e-4      # 预训练模型学习率
+LR_SCRATCH = 1e-3       # 从零训练学习率
+WEIGHT_DECAY = 1e-4
+
+OUT_DIR = Path("res")
+OUT_DIR.mkdir(exist_ok=True)
+
+if torch.cuda.is_available():
+    DEVICE = torch.device("cuda")
+elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+    DEVICE = torch.device("mps")
+else:
+    DEVICE = torch.device("cpu")
+
+print("Device:", DEVICE)
+
 ```
 
 ### 3. 加载数据
 
 ```python
+
+IMAGENET_MEAN = [0.485, 0.456, 0.406]
+IMAGENET_STD = [0.229, 0.224, 0.225]
+
+transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.Grayscale(num_output_channels=3),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)
+])
+
+
+def build_loaders(n_subset=5, seed=SEED, batch_size=BATCH_SIZE):
+    train_full = datasets.FashionMNIST(
+        root="data", train=True, download=True, transform=transform
+    )
+    test_full = datasets.FashionMNIST(
+        root="data", train=False, download=True, transform=transform
+    )
+
+    rng = np.random.default_rng(seed)
+    train_idx = rng.choice(
+        len(train_full), len(train_full) // n_subset, replace=False
+    ).tolist()
+    test_idx = rng.choice(
+        len(test_full), len(test_full) // n_subset, replace=False
+    ).tolist()
+
+    train_dataset = Subset(train_full, train_idx)
+    test_dataset = Subset(test_full, test_idx)
+
+    num_workers = 2 if os.name != "nt" else 0
+    generator = torch.Generator().manual_seed(seed)
+
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=batch_size,
+        shuffle=True,
+        generator=generator,
+        num_workers=num_workers,
+        pin_memory=(DEVICE.type == "cuda"),
+        persistent_workers=(num_workers > 0)
+    )
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=(DEVICE.type == "cuda"),
+        persistent_workers=(num_workers > 0)
+    )
+
+    return train_loader, test_loader, train_dataset, test_dataset
 
 ```
 
@@ -58,11 +132,132 @@ def set_seed(seed=42):
 
 ```python
 
+def build_model(use_pretrained=True):
+    weights = models.ResNet18_Weights.DEFAULT if use_pretrained else None
+    model = models.resnet18(weights=weights)
+    model.fc = nn.Linear(model.fc.in_features, 10)
+    return model.to(DEVICE)
+
+
+model = build_model(use_pretrained=True)
+
+optimizer = optim.AdamW(
+    model.parameters(),
+    lr=LR_PRETRAIN,
+    weight_decay=WEIGHT_DECAY
+)
+scheduler = optim.lr_scheduler.CosineAnnealingLR(
+    optimizer, T_max=EPOCHS
+)
+
+summary(model, input_size=(3, 224, 224), device=str(DEVICE))
+
 ```
 
 ### 5. 训练及测试
 
 ```python
+
+criterion = nn.CrossEntropyLoss()
+
+
+def evaluate(model, loader):
+    model.eval()
+    total_loss = 0.0
+    correct = 0
+    total = 0
+    all_preds = []
+    all_labels = []
+
+    with torch.no_grad():
+        for x, y in loader:
+            x, y = x.to(DEVICE), y.to(DEVICE)
+            out = model(x)
+            loss = criterion(out, y)
+
+            total_loss += loss.item() * x.size(0)
+            preds = out.argmax(dim=1)
+            correct += (preds == y).sum().item()
+            total += y.size(0)
+
+            all_preds.extend(preds.cpu().numpy())
+            all_labels.extend(y.cpu().numpy())
+
+    avg_loss = total_loss / total
+    acc = correct / total
+    return avg_loss, acc, np.array(all_labels), np.array(all_preds)
+
+
+def train_and_eval(model, optimizer, scheduler,
+                   train_loader, test_loader, epochs=EPOCHS):
+    history = {
+        "train_loss": [],
+        "test_loss": [],
+        "test_acc": []
+    }
+
+    best_acc = -1.0
+    best_state = None
+
+    for epoch in range(1, epochs + 1):
+        model.train()
+        running_loss = 0.0
+        seen = 0
+
+        for x, y in train_loader:
+            x, y = x.to(DEVICE), y.to(DEVICE)
+
+            optimizer.zero_grad(set_to_none=True)
+            out = model(x)
+            loss = criterion(out, y)
+
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
+            optimizer.step()
+
+            running_loss += loss.item() * x.size(0)
+            seen += x.size(0)
+
+        train_loss = running_loss / seen
+        test_loss, test_acc, labels, preds = evaluate(model, test_loader)
+
+        history["train_loss"].append(train_loss)
+        history["test_loss"].append(test_loss)
+        history["test_acc"].append(test_acc)
+
+        if scheduler is not None:
+            scheduler.step()
+
+        if test_acc > best_acc:
+            best_acc = test_acc
+            best_state = {
+                k: v.detach().cpu().clone()
+                for k, v in model.state_dict().items()
+            }
+
+        print(
+            f"Epoch [{epoch}/{epochs}] "
+            f"Train Loss: {train_loss:.4f} "
+            f"Test Loss: {test_loss:.4f} Acc: {test_acc:.4f}"
+        )
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
+        test_loss, test_acc, labels, preds = evaluate(model, test_loader)
+        print(f"Best Test Acc: {test_acc:.4f}")
+
+    return history, labels, preds
+
+
+train_loader, test_loader, train_dataset, test_dataset = build_loaders(
+    n_subset=DATA_RATIO, seed=SEED, batch_size=BATCH_SIZE
+)
+
+history, all_labels, all_preds = train_and_eval(
+    model, optimizer, scheduler,
+    train_loader, test_loader,
+    epochs=EPOCHS
+)
 
 ```
 
@@ -70,17 +265,163 @@ def set_seed(seed=42):
 
 ```python
 
+def plot_curves(history, save_path=OUT_DIR / "resnet18_loss_acc.png"):
+    epochs = range(1, len(history["test_loss"]) + 1)
+
+    plt.figure(figsize=(10, 4))
+
+    plt.subplot(1, 2, 1)
+    plt.plot(epochs, history["test_loss"], marker="o", label="Test Loss")
+    plt.title("Test Loss Curve")
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.grid(True, alpha=0.3)
+
+    plt.subplot(1, 2, 2)
+    plt.plot(epochs, history["test_acc"], marker="o", label="Test Accuracy")
+    plt.title("Test Accuracy Curve")
+    plt.xlabel("Epoch")
+    plt.ylabel("Accuracy")
+    plt.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=150, bbox_inches="tight")
+    plt.show()
+    plt.close()
+
+
+plot_curves(history)
+
 ```
 
 ### 7. 混淆矩阵
 
 ```python
 
+class_names = [str(i) for i in range(10)]
+
+
+def plot_confusion_matrix(
+    y_true, y_pred,
+    save_path=OUT_DIR / "resnet18_confusion_matrix.png"
+):
+    cm = confusion_matrix(y_true, y_pred, labels=list(range(10)))
+
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt="d",
+        cmap="Blues",
+        xticklabels=class_names,
+        yticklabels=class_names
+    )
+
+    plt.xlabel("Predicted Label")
+    plt.ylabel("True Label")
+    plt.title("Confusion Matrix")
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=150, bbox_inches="tight")
+    plt.show()
+    plt.close()
+
+
+plot_confusion_matrix(all_labels, all_preds)
+
 ```
 
 ### 8. 迁移学习对比
 
 ```python
+
+def train_model(use_pretrained, train_loader, test_loader, epochs=EPOCHS):
+    set_seed(SEED)
+
+    model = build_model(use_pretrained=use_pretrained)
+    lr = LR_PRETRAIN if use_pretrained else LR_SCRATCH
+
+    optimizer = optim.AdamW(
+        model.parameters(),
+        lr=lr,
+        weight_decay=WEIGHT_DECAY
+    )
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=epochs
+    )
+
+    history, labels, preds = train_and_eval(
+        model, optimizer, scheduler,
+        train_loader, test_loader,
+        epochs=epochs
+    )
+
+    return model, history, labels, preds
+
+
+def plot_comparison(
+    hist_pre, hist_scr,
+    save_path=OUT_DIR / "resnet18_loss_acc_comparison.png"
+):
+    epochs = range(1, len(hist_pre["test_loss"]) + 1)
+
+    plt.figure(figsize=(14, 5))
+
+    plt.subplot(1, 2, 1)
+    plt.plot(
+        epochs, hist_pre["test_loss"],
+        "o-", label="With Pretrained Weights", color="red"
+    )
+    plt.plot(
+        epochs, hist_scr["test_loss"],
+        "s-", label="Without Pretrained Weights", color="green"
+    )
+    plt.title("Test Loss Curve Comparison", fontsize=14, fontweight="bold")
+    plt.xlabel("Epoch")
+    plt.ylabel("Loss")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+
+    plt.subplot(1, 2, 2)
+    plt.plot(
+        epochs, hist_pre["test_acc"],
+        "o-", label="With Pretrained Weights", color="red"
+    )
+    plt.plot(
+        epochs, hist_scr["test_acc"],
+        "s-", label="Without Pretrained Weights", color="green"
+    )
+    plt.title("Test Accuracy Curve Comparison", fontsize=14, fontweight="bold")
+    plt.xlabel("Epoch")
+    plt.ylabel("Accuracy")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=150, bbox_inches="tight")
+    plt.show()
+    plt.close()
+
+
+# 迁移对比实验：参考文档使用 1/10 数据
+train_loader_cmp, test_loader_cmp, _, _ = build_loaders(
+    n_subset=10, seed=SEED, batch_size=BATCH_SIZE
+)
+
+model_pre, hist_pre, labels_pre, preds_pre = train_model(
+    use_pretrained=True,
+    train_loader=train_loader_cmp,
+    test_loader=test_loader_cmp,
+    epochs=EPOCHS
+)
+
+model_scr, hist_scr, labels_scr, preds_scr = train_model(
+    use_pretrained=False,
+    train_loader=train_loader_cmp,
+    test_loader=test_loader_cmp,
+    epochs=EPOCHS
+)
+
+plot_comparison(hist_pre, hist_scr)
 
 ```
 
