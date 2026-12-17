@@ -419,7 +419,26 @@ history, all_labels, all_preds = train_and_eval(
 
 ```
 
+输出：
+
+```
+Epoch [1/10] Train Loss: 0.4211 Test Loss: 0.2543 Acc: 0.9140
+Epoch [2/10] Train Loss: 0.2277 Test Loss: 0.2467 Acc: 0.9045
+Epoch [3/10] Train Loss: 0.1520 Test Loss: 0.2320 Acc: 0.9245
+Epoch [4/10] Train Loss: 0.0940 Test Loss: 0.2496 Acc: 0.9210
+Epoch [5/10] Train Loss: 0.0482 Test Loss: 0.2567 Acc: 0.9265
+Epoch [6/10] Train Loss: 0.0178 Test Loss: 0.2457 Acc: 0.9350
+Epoch [7/10] Train Loss: 0.0068 Test Loss: 0.2682 Acc: 0.9340
+Epoch [8/10] Train Loss: 0.0035 Test Loss: 0.2768 Acc: 0.9360
+Epoch [9/10] Train Loss: 0.0021 Test Loss: 0.2719 Acc: 0.9400
+Epoch [10/10] Train Loss: 0.0016 Test Loss: 0.2684 Acc: 0.9370
+Best Test Acc: 0.9400
+```
+
 ### 6. 可视化训练结果
+
+- 该段代码定义并调用 `plot_curves` 函数，根据训练记录的 `history`
+- 绘制测试集损失值与准确率随 Epoch 变化的双子图曲线，添加网格与图例后以高分辨率保存至 res/resnet18_loss_acc.png，并在显示后关闭图窗以释放内存。
 
 ```python
 
@@ -452,7 +471,15 @@ plot_curves(history)
 
 ```
 
+输出：
+
+<div align="center">
+  <img width="1000" height="400" alt="L A curve" src="https://github.com/user-attachments/assets/08be416e-3abc-448f-81e3-8b872af29e89" />
+</div>
+
 ### 7. 混淆矩阵
+
+- 该段代码定义并调用 `plot_confusion_matrix` 函数，基于真实标签与预测标签计算 10 类混淆矩阵，并用 Seaborn 热力图（蓝色系、显示数值标注）进行可视化，最后以高分辨率保存至 res/resnet18_confusion_matrix.png 并关闭图窗。
 
 ```python
 
@@ -488,7 +515,16 @@ plot_confusion_matrix(all_labels, all_preds)
 
 ```
 
+输出：
+
+<div align="center">
+  <img width="800" height="600" alt="mix" src="https://github.com/user-attachments/assets/8630e518-331c-4c71-b5be-e042967a877a" />
+</div>
+
 ### 8. 迁移学习对比
+
+- 该部分在相同的 1/10 数据子集和训练轮次下，分别对加载预训练权重（学习率 1e-4）与从零训练（学习率 1e-3）的 ResNet-18 进行训练和评估，保证对比公平。
+- 最后将两者的测试损失与准确率曲线绘制在同一张对比图中保存，直观体现迁移学习收敛更快、初始精度更高且训练更稳定的优势。
 
 ```python
 
@@ -582,6 +618,42 @@ model_scr, hist_scr, labels_scr, preds_scr = train_model(
 plot_comparison(hist_pre, hist_scr)
 
 ```
+
+输出：
+
+```
+有预训练权重：
+
+Epoch [1/10] Train Loss: 0.5116 Test Loss: 0.3006 Acc: 0.8950
+Epoch [2/10] Train Loss: 0.2712 Test Loss: 0.3206 Acc: 0.8850
+Epoch [3/10] Train Loss: 0.1743 Test Loss: 0.2982 Acc: 0.9020
+Epoch [4/10] Train Loss: 0.0921 Test Loss: 0.2528 Acc: 0.9210
+Epoch [5/10] Train Loss: 0.0416 Test Loss: 0.2548 Acc: 0.9260
+Epoch [6/10] Train Loss: 0.0170 Test Loss: 0.2438 Acc: 0.9340
+Epoch [7/10] Train Loss: 0.0072 Test Loss: 0.2537 Acc: 0.9210
+Epoch [8/10] Train Loss: 0.0046 Test Loss: 0.2514 Acc: 0.9290
+Epoch [9/10] Train Loss: 0.0029 Test Loss: 0.2474 Acc: 0.9300
+Epoch [10/10] Train Loss: 0.0030 Test Loss: 0.2507 Acc: 0.9290
+Best Test Acc: 0.9340
+
+无预训练权重：
+
+Epoch [1/10] Train Loss: 0.8376 Test Loss: 0.7461 Acc: 0.7280
+Epoch [2/10] Train Loss: 0.5641 Test Loss: 0.5176 Acc: 0.8090
+Epoch [3/10] Train Loss: 0.4771 Test Loss: 0.5131 Acc: 0.8180
+Epoch [4/10] Train Loss: 0.4083 Test Loss: 0.4338 Acc: 0.8460
+Epoch [5/10] Train Loss: 0.3451 Test Loss: 0.3619 Acc: 0.8820
+Epoch [6/10] Train Loss: 0.2912 Test Loss: 0.3755 Acc: 0.8700
+Epoch [7/10] Train Loss: 0.2376 Test Loss: 0.3461 Acc: 0.8840
+Epoch [8/10] Train Loss: 0.1819 Test Loss: 0.3370 Acc: 0.8850
+Epoch [9/10] Train Loss: 0.1372 Test Loss: 0.3116 Acc: 0.8920
+Epoch [10/10] Train Loss: 0.1079 Test Loss: 0.3183 Acc: 0.8920
+Best Test Acc: 0.8920
+```
+
+<div align="center">
+  <img width="1400" height="500" alt="T A L curve" src="https://github.com/user-attachments/assets/3dedf2d1-fd32-44fb-9d22-936fca6669e4" />
+</div>
 
 ## 三、实验结果与分析
 
