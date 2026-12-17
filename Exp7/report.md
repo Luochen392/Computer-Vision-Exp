@@ -11,6 +11,34 @@
 ### 1. 导入必要库
 
 ```python
+import os
+import random
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import torch.nn.functional as F
+from torch.utils.data import DataLoader, Subset
+
+# 关键：提前导入 PIL，确保其DLL加载完成
+from PIL import Image
+
+from torchvision import datasets, transforms, models
+import matplotlib.pyplot as plt
+from torchsummary import summary
+from sklearn.metrics import confusion_matrix
+import seaborn as sns
+
+
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 ```
 
