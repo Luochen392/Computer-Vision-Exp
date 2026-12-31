@@ -385,7 +385,9 @@ print(f"总体测试准确率: {np.trace(conf_matrix) / np.sum(conf_matrix):.4f}
 
 输出：
 
-![MNIST 测试集混淆矩阵](result/Confusion_Matrix.png)
+<div align="center">
+    <img width="800" height="700" alt="Confusion_Matrix" src="https://github.com/user-attachments/assets/73b3815a-d12c-44fc-a117-db973a37f514" />
+</div>
 
 ```
 类别 0 准确率: 0.9918
@@ -439,7 +441,10 @@ visualize_reconstruction(model, images, rows=5)
 
 输出：
 
-![原始图像与重建图像对比](result/comparison.png)
+<div align="center">
+    <img width="1500" height="500" alt="comparison" src="https://github.com/user-attachments/assets/882ec968-b08a-4bce-ad7b-b7ac486b85cb" />
+
+</div>
 
 > 注：结果文件名为 `comparison.png`，图中标题为 `Original vs Reconstruction`，内容是原始图像与自编码器重建图像的对比，并非不同模型之间的对比。
 
