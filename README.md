@@ -6,3 +6,4 @@
 ## - [实验五、CNN-卷积神经网络](./Exp5/)
 ## - [实验六、Inception 网络](./Exp6/)
 ## - [实验七、ResNet 残差网络](./Exp7/)
+## - [实验八：Autoencoder 自编码器](./Exp8/)
