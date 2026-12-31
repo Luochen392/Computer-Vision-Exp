@@ -277,8 +277,15 @@ plt.title('Loss Curves')
 plt.legend()
 plt.grid(True)
 plt.show()
+```
 
+输出：
 
+<div align="center">
+  <img width="800" height="500" alt="loss" src="https://github.com/user-attachments/assets/319eb916-9c23-47b3-ad6d-ca5eca2b7922" />
+</div>
+
+```python
 #%% 2) Acc 曲线
 plt.figure(figsize=(8, 5))
 plt.plot(epochs, test_acc_history, marker='o', color='green', label='Test Accuracy')
@@ -288,8 +295,15 @@ plt.title('Accuracy Curve')
 plt.legend()
 plt.grid(True)
 plt.show()
+```
 
+输出：
 
+<div align="center">
+    <img width="800" height="500" alt="acc" src="https://github.com/user-attachments/assets/ca02ea82-be94-493f-872f-97c85266d1d6" />
+</div>
+
+```python
 #%% 3) Loss 与 Acc 对比图（双 y 轴）
 fig, ax1 = plt.subplots(figsize=(9, 5))
 
@@ -312,15 +326,6 @@ plt.show()
 ```
 
 输出：
-
-<div align="center">
-  <img width="800" height="500" alt="loss" src="https://github.com/user-attachments/assets/319eb916-9c23-47b3-ad6d-ca5eca2b7922" />
-</div>
-
-
-<div align="center">
-    <img width="800" height="500" alt="acc" src="https://github.com/user-attachments/assets/ca02ea82-be94-493f-872f-97c85266d1d6" />
-</div>
 
 <div align="center">
     <img width="900" height="500" alt="Loss Acc" src="https://github.com/user-attachments/assets/23057742-740f-4c51-94ab-6407f7030f76" />
