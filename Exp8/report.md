@@ -313,11 +313,18 @@ plt.show()
 
 输出：
 
-![总损失、重建损失与分类损失曲线](result/loss.png)
+<div align="center">
+  <img width="800" height="500" alt="loss" src="https://github.com/user-attachments/assets/319eb916-9c23-47b3-ad6d-ca5eca2b7922" />
+</div>
 
-![测试集准确率曲线](result/acc.png)
 
-![训练总损失与测试准确率双轴对比图](result/Loss&Acc.png)
+<div align="center">
+    <img width="800" height="500" alt="acc" src="https://github.com/user-attachments/assets/ca02ea82-be94-493f-872f-97c85266d1d6" />
+</div>
+
+<div align="center">
+    <img width="900" height="500" alt="Loss Acc" src="https://github.com/user-attachments/assets/23057742-740f-4c51-94ab-6407f7030f76" />
+</div>
 
 ### 7. 混淆矩阵与分类准确率
 
